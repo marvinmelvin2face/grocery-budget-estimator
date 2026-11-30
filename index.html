@@ -1,0 +1,317 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Grocery Budget Estimator</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+/* Layout: single phone column, scanned top to bottom: deals, basket, tips, resources. */
+:root{
+  --bg:#F8F7F2; --surface:#FFFFFF; --panel:#E9EFE5; --line:#E1E0D6;
+  --ink:#1B2B25; --muted:#5E6B64; --green:#174D43; --on-green:#FFFFFF;
+  --pink:#D3126F; --lime:#B5D100; --good:#1F7A4D; --warn:#A35B00; --bad:#B3261E;
+  --head:Georgia,'Times New Roman',serif; --body:'Avenir Next',Avenir,system-ui,-apple-system,'Segoe UI',sans-serif;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0F1A16; --surface:#17261F; --panel:#1B2E26; --line:#2A3F36; --ink:#EAF1EC; --muted:#A3B3AA;
+  --green:#8FD1B5; --on-green:#0F1A16; --pink:#FF6BAE; --lime:#C9E23A; --good:#6FD39B; --warn:#F0B35A; --bad:#FF8A80; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0F1A16; --surface:#17261F; --panel:#1B2E26; --line:#2A3F36; --ink:#EAF1EC; --muted:#A3B3AA;
+  --green:#8FD1B5; --on-green:#0F1A16; --pink:#FF6BAE; --lime:#C9E23A; --good:#6FD39B; --warn:#F0B35A; --bad:#FF8A80; color-scheme:dark}
+*{box-sizing:border-box}
+.calc,.item,details,.stores a,.total{box-shadow:0 1px 2px rgba(23,63,44,.08),0 6px 16px rgba(23,63,44,.08)}
+button,a,.tabs button,.pill,input,details{transition:background-color .2s ease,border-color .2s ease,box-shadow .2s ease,transform .2s ease}
+.btn:active,.step button:active{transform:scale(.96)}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+body{background:var(--bg);color:var(--ink);font-family:var(--body);font-size:15px;line-height:1.45;
+  padding-inline:max(16px,env(safe-area-inset-left,0px)) max(16px,env(safe-area-inset-right,0px));padding-block:20px 0}
+.wrap{max-width:480px;margin:0 auto}
+h1,h2,h3{font-family:var(--head);font-weight:400;letter-spacing:-.01em;margin:0;text-wrap:balance;color:var(--green)}
+h1{font-size:34px;line-height:1.04}
+h2{font-size:22px;margin-bottom:4px}
+.tag{font-size:12px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--pink);margin:0 0 6px}
+.sub{color:var(--muted);margin:0 0 14px}
+header{padding-bottom:16px;border-bottom:1px solid var(--line);margin-bottom:22px}
+section{margin-bottom:28px}
+.stores{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.stores a{display:block;border:1px solid var(--green);text-decoration:none;border-radius:10px;padding:12px;min-height:66px;font-weight:600;font-size:14px;color:var(--ink)}
+.stores a small{display:block;font-weight:500;font-size:11.5px;margin-top:4px;opacity:.85}
+.s1{background:#FFD05A;color:#1B2B25!important}.s2{background:var(--panel)}.s3{background:var(--green);color:var(--on-green)!important}
+.calc{background:var(--panel);border:1px solid var(--green);border-radius:10px;padding:18px 16px}
+label.lab{display:block;font-size:12px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:14px 0 6px}
+.money{display:flex;align-items:center;background:var(--surface);border:1.5px solid var(--line);border-radius:10px;padding:0 14px}
+.money:focus-within{border-color:var(--green)}
+.money span{font-family:var(--head);font-weight:400;font-size:22px;color:var(--green)}
+.money input{flex:1;min-width:0;border:0;background:transparent;color:var(--ink);font:600 20px var(--body);padding:12px 8px;outline:0}
+.tabs{position:relative;display:grid;grid-template-columns:repeat(3,1fr);background:var(--surface);border-radius:100px;padding:4px;gap:4px}
+.ind{position:absolute;top:4px;bottom:4px;left:4px;width:calc((100% - 16px) / 3);transition:transform .42s cubic-bezier(.3,1.4,.5,1)}
+.ind span{display:block;height:100%;background:var(--green);border-radius:100px;transform-origin:center}
+.ind span.gum{animation:gum .42s ease}
+@keyframes gum{0%{transform:scale(1,1)}35%{transform:scale(1.22,.9)}70%{transform:scale(.96,1.05)}100%{transform:scale(1,1)}}
+.tabs button{position:relative;z-index:1;transition:color .25s ease;border:0;border-radius:100px;padding:10px 4px;font:600 13px var(--body);background:transparent;color:var(--muted);cursor:pointer}
+.tabs button[aria-selected="true"]{color:var(--on-green)}
+.items{display:grid;gap:8px;margin-top:10px}
+.item{background:var(--surface);border:1px solid var(--green);border-radius:10px;padding:11px 13px}
+.row{display:flex;align-items:center;gap:10px;justify-content:space-between}
+.name{font-weight:600;font-size:14.5px}.unit{font-size:12px;color:var(--muted)}
+.range{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
+.step{display:flex;align-items:center;gap:2px}
+.step button{width:36px;height:36px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--green);font:600 18px var(--body);cursor:pointer}
+.step output{min-width:26px;text-align:center;font-weight:700;font-variant-numeric:tabular-nums}
+.tagrow{display:flex;align-items:center;gap:8px;margin-top:8px;flex-wrap:wrap}
+.tagrow label{font-size:12px;color:var(--muted)}
+.tagrow input{width:84px;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:10px;padding:6px 8px;font:500 14px var(--body)}
+.pill{font-size:11.5px;font-weight:700;border-radius:100px;padding:3px 9px}
+.p-low{background:color-mix(in srgb,var(--good) 18%,transparent);color:var(--good)}
+.p-mid{background:color-mix(in srgb,var(--green) 16%,transparent);color:var(--green)}
+.p-high{background:color-mix(in srgb,var(--bad) 16%,transparent);color:var(--bad)}
+.total{background:var(--green);color:var(--on-green);border-radius:10px;padding:14px 16px;margin-top:14px}
+.total .big{font:400 30px var(--head);font-variant-numeric:tabular-nums}
+.total .k{font-size:11px;letter-spacing:.08em;text-transform:uppercase;opacity:.8}
+.total .grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.bal{font:400 22px var(--head);font-variant-numeric:tabular-nums}
+.note{font-size:12px;color:var(--muted);margin:10px 2px 0}
+details{background:var(--surface);border:1px solid var(--line);border-radius:10px;margin-bottom:10px}
+summary{list-style:none;cursor:pointer;padding:14px 16px;font-weight:600;display:flex;justify-content:space-between;align-items:center;gap:10px;color:var(--green)}
+summary::-webkit-details-marker{display:none}
+summary small{display:block;font-weight:400;color:var(--muted);font-size:12px}
+summary::after{content:"+";font:400 24px var(--head)}
+details[open] summary::after{content:"\2212"}
+.body{padding:0 16px 16px}
+.body ul{margin:0;padding-left:18px}.body li{margin:5px 0}
+.body h3{font-size:15px;margin:10px 0 2px}
+.pc{display:flex;gap:8px;margin-top:8px}
+.pc input{flex:1;min-width:0;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);border-radius:10px;padding:11px 12px;font:500 15px var(--body);text-transform:uppercase}
+.btn{border:0;letter-spacing:.06em;text-transform:uppercase;font-weight:800;padding:13px 20px!important;border-radius:100px;background:var(--green);color:var(--on-green);font:600 14px var(--body);padding:0 16px;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center}
+footer{background:var(--green);color:var(--on-green);border-radius:20px;padding:22px 20px;margin:8px 0 24px}
+footer p{margin:0 0 6px;font-size:12.5px;opacity:.92}
+footer strong{font-family:var(--head);font-size:17px;display:block;margin-bottom:6px}
+a:focus-visible,button:focus-visible,summary:focus-visible{outline:2px solid var(--pink);outline-offset:2px}
+.toolbar{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:12px;font-size:13px;color:var(--muted)}
+.clear{border:1px solid var(--green);background:transparent;color:var(--green);border-radius:100px;padding:8px 16px;font:800 12px var(--body);letter-spacing:.06em;text-transform:uppercase;cursor:pointer}
+.clear:hover:not(:disabled){background:var(--green);color:var(--on-green)}
+.clear:active:not(:disabled){transform:scale(.96)}
+.clear:disabled{opacity:.4;cursor:default}
+.toast{position:fixed;left:50%;bottom:calc(16px + env(safe-area-inset-bottom,0px));transform:translate(-50%,12px);z-index:20;display:flex;align-items:center;gap:14px;background:var(--green);color:var(--on-green);border-radius:100px;padding:12px 12px 12px 20px;font-size:14px;font-weight:600;box-shadow:0 6px 20px rgba(0,0,0,.25);opacity:0;visibility:hidden;transition:opacity .2s ease,transform .2s ease,visibility 0s linear .2s;white-space:nowrap}
+.toast.show{opacity:1;visibility:visible;transform:translate(-50%,0);transition-delay:0s}
+.toast button{border:0;background:var(--on-green);color:var(--green);border-radius:100px;padding:8px 16px;font:800 12px var(--body);letter-spacing:.06em;text-transform:uppercase;cursor:pointer}
+input:focus,input:focus-visible{outline:none}
+input:focus{border-color:var(--green)}
+.money input:focus{border:0}
+@keyframes rise{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+@keyframes bump{0%{transform:scale(1)}40%{transform:scale(1.28)}100%{transform:scale(1)}}
+@keyframes fadein{from{opacity:0;transform:scale(.9)}to{opacity:1;transform:none}}
+.in-u{animation:rise .24s ease both}
+.in-r{animation:slideR .34s cubic-bezier(.22,.76,.2,1) both}
+.in-l{animation:slideL .34s cubic-bezier(.22,.76,.2,1) both}
+@keyframes slideR{from{opacity:0;transform:translateX(28px)}to{opacity:1;transform:none}}
+@keyframes slideL{from{opacity:0;transform:translateX(-28px)}to{opacity:1;transform:none}}
+.step output{display:inline-block}
+.bump{animation:bump .24s ease}
+.pill{animation:fadein .2s ease both}
+#rng{transition:opacity .2s ease}
+@media (prefers-reduced-motion:reduce){.in-u,.in-r,.in-l,.ind span,.bump,.pill{animation:none!important}}
+</style>
+
+<div class="wrap">
+<header>
+  <p class="tag">First-year students</p>
+  <h1>Grocery Budget Estimator</h1>
+  <p class="sub" style="margin:8px 0 0">Know what's normal before you pay.</p>
+</header>
+
+<section aria-labelledby="deals">
+  <h2 id="deals">This week's deals</h2>
+  <p class="sub">Open a store flyer, then check the tag price below.</p>
+  <div class="stores">
+    <a class="s1" href="https://www.nofrills.ca/en" target="_blank" rel="noopener">No Frills<small>View flyer ↗</small></a>
+    <a class="s2" href="https://www.choicesmarkets.com/" target="_blank" rel="noopener">Choices<small>View flyer ↗</small></a>
+    <a class="s3" href="https://farmtotablefinefoods.ca/" target="_blank" rel="noopener">Farm to Table<small>Shop groceries ↗</small></a>
+  </div>
+</section>
+
+<section aria-labelledby="basket">
+  <h2 id="basket">Build your basket</h2>
+  <p class="sub">Set your budget, add groceries, and see if it fits. All prices are in Canadian dollars (CAD).</p>
+  <div class="calc">
+    <label class="lab" for="budget" style="margin-top:0">1. Your budget (CAD)</label>
+    <div class="money"><span>$</span><input id="budget" inputmode="decimal" placeholder="Enter your budget" autocomplete="off"></div>
+
+    <label class="lab" id="addlab">2. Add groceries</label>
+    <div class="tabs" role="tablist" aria-labelledby="addlab" id="tabs"></div>
+    <div class="toolbar"><span id="cnt">No items yet</span><button type="button" class="clear" id="clear" disabled>Clear basket</button></div>
+    <div class="items" id="items" role="tabpanel"></div>
+    <p class="note">Optional: type the price on the tag. We'll tell you if it's low, normal or high.</p>
+
+    <div class="total" aria-live="polite">
+      <div class="grid">
+        <div><div class="k">Basket (typical)</div><div class="big" id="tot">$0.00</div></div>
+        <div><div class="k" id="balk">Left to spend</div><div class="bal" id="bal">Enter a budget</div></div>
+      </div>
+      <div class="k" id="rng" style="margin-top:10px;text-transform:none;letter-spacing:0;font-size:12.5px">Add items to see a price range.</div>
+    </div>
+    <p class="note">All prices are in Canadian dollars (CAD). Typical prices come from Statistics Canada's national averages for September 2026. The range is 20% either side. Items marked <b>est.</b> are rough estimates.</p>
+  </div>
+</section>
+
+<section aria-labelledby="res">
+  <h2 id="res">More student resources</h2>
+  <p class="sub">Tap a card to open it.</p>
+
+  <details>
+    <summary><span>Know what's normal<small>Price comparison tips</small></span></summary>
+    <div class="body"><ul>
+      <li>Compare the price per 100 g or 100 ml, not the sticker.</li>
+      <li>Check the regular price next to the sale price.</li>
+      <li>Compare the same product across stores.</li>
+      <li>A big "% off" tag can still be a normal price.</li>
+    </ul></div>
+  </details>
+
+  <details>
+    <summary><span>Free food on campus<small>Student food support</small></span></summary>
+    <div class="body">
+      <h3>Toast and Oatmeal Bar</h3><p style="margin:0">Drop-in support. No sign-up needed.</p>
+      <h3>Cook and Connect</h3><p style="margin:0">Sign-up required. Check current updates.</p>
+      <p class="note">Questions: studentwellness@ecuad.ca</p>
+    </div>
+  </details>
+
+  <details>
+    <summary><span>Cheap food spots nearby<small>Search by postal code</small></span></summary>
+    <div class="body">
+      <form class="pc" id="pcform">
+        <label for="pc" class="unit" style="position:absolute;left:-9999px">Postal code</label>
+        <input id="pc" placeholder="e.g. V6A 1A1" maxlength="7" autocomplete="postal-code">
+        <button class="btn" type="submit">Search</button>
+      </form>
+      <p class="note" id="pcnote">Opens a map search for cheap groceries and food near that postal code.</p>
+    </div>
+  </details>
+</section>
+
+<footer>
+  <strong>Grocery Budget Estimator</strong>
+  <p>Know your prices. Plan your groceries.</p>
+  <p>Last updated: November 30, 2026</p>
+  <p>Price source: <a href="https://www.statcan.gc.ca/en/topics-start/food-price" target="_blank" rel="noopener" style="color:inherit">Statistics Canada, September 2026</a></p>
+</footer>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"><span>Basket cleared</span><button type="button" id="undo">Undo</button></div>
+
+<script>
+// price = typical price for the unit, st = Statistics Canada national average (else rough estimate)
+var DATA = {
+  Pantry:[
+    {n:'Eggs',u:'12 pack',p:4.83,st:1},{n:'Bread',u:'675 g loaf',p:3.58,st:1},
+    {n:'Milk',u:'2 L',p:5.50,st:1},{n:'Rice',u:'2 kg bag',p:9.35,st:1}],
+  Produce:[
+    {n:'Bananas',u:'1 kg',p:1.88,st:1},{n:'Apples',u:'1 kg',p:4.79,st:1},
+    {n:'Onions',u:'1 kg',p:3.00,st:0},{n:'Carrots',u:'1 kg',p:2.80,st:0},{n:'Potatoes',u:'1 kg',p:5.12,st:1}],
+  Meat:[
+    {n:'Beef (ground)',u:'500 g',p:8.46,st:1},{n:'Pork',u:'500 g',p:6.50,st:0},
+    {n:'Lamb',u:'500 g',p:12.00,st:0},{n:'Chicken breast',u:'500 g',p:7.24,st:1},{n:'Salmon',u:'500 g',p:16.00,st:0}]
+};
+var cats=Object.keys(DATA), cur='Pantry', qty={}, tagp={};
+cats.forEach(function(c){DATA[c].forEach(function(it){it.k=it.n;it.lo=it.p*(it.st?0.8:0.7);it.hi=it.p*(it.st?1.2:1.3);qty[it.k]=0;})});
+function $(id){return document.getElementById(id)}
+function money(x){return '$'+x.toFixed(2)}
+function moveInd(anim){
+  var ind=$('ind'),k=cats.indexOf(cur);
+  ind.style.transform='translateX(calc('+k+' * (100% + 4px)))';
+  if(anim&&!RM){var sp=ind.firstChild;sp.classList.remove('gum');void sp.offsetWidth;sp.classList.add('gum')}
+}
+function renderTabs(){
+  $('tabs').innerHTML='<span class="ind" id="ind"><span></span></span>'+cats.map(function(c){return '<button role="tab" aria-selected="'+(c===cur)+'" data-c="'+c+'">'+c+'</button>'}).join('');
+  moveInd(false);
+  Array.prototype.forEach.call($('tabs').querySelectorAll('button'),function(b){b.onclick=function(){
+    if(b.dataset.c===cur)return;
+    var old=cats.indexOf(cur);cur=b.dataset.c;var nw=cats.indexOf(cur);
+    Array.prototype.forEach.call($('tabs').querySelectorAll('button'),function(x){x.setAttribute('aria-selected',String(x===b))});
+    moveInd(true);renderItems(nw>old?'r':'l');
+  }});
+}
+function verdict(it){
+  var v=parseFloat(tagp[it.k]); if(!(v>0))return '';
+  if(v<it.lo)return '<span class="pill p-low">Lower than usual</span>';
+  if(v>it.hi)return '<span class="pill p-high">Higher than usual</span>';
+  return '<span class="pill p-mid">Normal range</span>';
+}
+function renderItems(dir){
+  var box=$('items');box.className='items';void box.offsetWidth;box.className='items in-'+(dir||'u');
+  $('items').innerHTML=DATA[cur].map(function(it,i){
+    return '<div class="item"><div class="row"><div><div class="name">'+it.n+'</div><div class="unit">'+it.u+(it.st?'':' · est.')+'</div>'+
+    '<div class="range">Usually '+money(it.lo)+' to '+money(it.hi)+'</div></div>'+
+    '<div class="step"><button aria-label="Remove one '+it.n+'" data-i="'+i+'" data-d="-1">−</button><output>'+qty[it.k]+'</output><button aria-label="Add one '+it.n+'" data-i="'+i+'" data-d="1">+</button></div></div>'+
+    '<div class="tagrow"><label for="t'+i+'">Tag price $</label><input id="t'+i+'" inputmode="decimal" data-i="'+i+'" value="'+(tagp[it.k]||'')+'" placeholder="0.00"><span id="v'+i+'">'+verdict(it)+'</span></div></div>';
+  }).join('');
+  Array.prototype.forEach.call($('items').querySelectorAll('.step button'),function(b){b.onclick=function(){
+    var it=DATA[cur][+b.dataset.i];qty[it.k]=Math.max(0,qty[it.k]+(+b.dataset.d));
+    hideToast();var o=b.parentNode.querySelector('output');o.textContent=qty[it.k];bump(o);sum();bump($('tot'))}});
+  Array.prototype.forEach.call($('items').querySelectorAll('.tagrow input'),function(inp){inp.oninput=function(){
+    var it=DATA[cur][+inp.dataset.i];hideToast();tagp[it.k]=inp.value;$('v'+inp.dataset.i).innerHTML=verdict(it);sum()}});
+}
+var RM=!!(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches);
+function tween(el,to,fmt){var from=el._v,tk=(el._tk=(el._tk||0)+1);el._v=to;
+  if(RM||from==null||from===to){el.textContent=fmt(to);return}
+  var t0=performance.now();
+  (function f(now){if(el._tk!==tk)return;var k=Math.min(1,(now-t0)/260);k=1-Math.pow(1-k,3);
+    el.textContent=fmt(from+(to-from)*k);if(k<1)requestAnimationFrame(f)})(t0);
+}
+function bump(el){el.classList.remove('bump');void el.offsetWidth;el.classList.add('bump')}
+function sum(){
+  var t=0,lo=0,hi=0,n=0;
+  cats.forEach(function(c){DATA[c].forEach(function(it){var q=qty[it.k];if(!q)return;n+=q;
+    var tp=parseFloat(tagp[it.k]);var use=tp>0?tp:it.p;
+    t+=use*q;lo+=(tp>0?tp:it.lo)*q;hi+=(tp>0?tp:it.hi)*q;})});
+  tween($('tot'),t,money);
+  var tc=0;for(var kk in tagp){if(parseFloat(tagp[kk])>0)tc++}
+  $('cnt').textContent=n?(n+' item'+(n>1?'s':'')+' in basket'):'No items yet';
+  $('clear').disabled=!(n||tc);
+  $('rng').textContent=n?('Likely between '+money(lo)+' and '+money(hi)+' for '+n+' item'+(n>1?'s':'')+'.'):'Add items to see a price range.';
+  var b=parseFloat($('budget').value.replace(/[^0-9.]/g,''));
+  if(!(b>=0)||$('budget').value===''){$('bal')._v=null;$('bal')._tk=($('bal')._tk||0)+1;$('bal').textContent='Enter a budget';$('balk').textContent='Left to spend';return}
+  var left=b-t;
+  $('balk').textContent=left<0?'Over budget by':'Left to spend';
+  tween($('bal'),Math.abs(left),money);
+}
+$('budget').oninput=sum;
+var snap=null,tt=null;
+function hideToast(){$('toast').classList.remove('show');clearTimeout(tt);snap=null}
+$('clear').onclick=function(){
+  snap={q:JSON.parse(JSON.stringify(qty)),t:JSON.parse(JSON.stringify(tagp))};
+  Object.keys(qty).forEach(function(k){qty[k]=0});tagp={};
+  renderItems();sum();bump($('tot'));
+  var t=$('toast');t.classList.add('show');clearTimeout(tt);tt=setTimeout(function(){t.classList.remove('show');snap=null},6000);
+};
+$('undo').onclick=function(){if(!snap)return;qty=snap.q;tagp=snap.t;hideToast();renderItems();sum();bump($('tot'))};
+$('pcform').onsubmit=function(e){e.preventDefault();
+  var v=$('pc').value.trim();
+  if(!/^[A-Za-z]\d[A-Za-z]\s?\d[A-Za-z]\d$/.test(v)){$('pcnote').textContent='Enter a Canadian postal code, like V6A 1A1.';return}
+  var url='https://www.google.com/maps/search/?api=1&query='+encodeURIComponent('cheap groceries near '+v);
+  $('pcnote').innerHTML='<a href="'+url+'" target="_blank" rel="noopener" style="color:var(--pink);font-weight:600">Open map results for '+v.toUpperCase()+' ↗</a>';
+};
+Array.prototype.forEach.call(document.querySelectorAll('details'),function(d){
+  var s=d.querySelector('summary'),b=d.querySelector('.body');
+  s.addEventListener('click',function(e){e.preventDefault();
+    if(d._a){d._a.cancel();d._a=null}
+    var isOpen=d.open;
+    if(RM){d.open=!isOpen;return}
+    b.style.overflow='hidden';
+    if(!isOpen){d.open=true;var h=b.offsetHeight;
+      d._a=b.animate([{height:'0px',paddingBottom:'0px',opacity:0},{height:h+'px',paddingBottom:'16px',opacity:1}],{duration:260,easing:'ease'});
+      d._a.onfinish=function(){b.style.overflow='';d._a=null};
+      d._a.oncancel=function(){b.style.overflow=''};
+    }else{var h2=b.offsetHeight;
+      d._a=b.animate([{height:h2+'px',paddingBottom:'16px',opacity:1},{height:'0px',paddingBottom:'0px',opacity:0}],{duration:220,easing:'ease'});
+      d._a.onfinish=function(){d.open=false;b.style.overflow='';d._a=null};
+      d._a.oncancel=function(){b.style.overflow=''};
+    }
+  });
+});
+renderTabs();renderItems();sum();
+</script>
+
+</html>
